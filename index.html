@@ -59,6 +59,9 @@
   tbody tr.terisi td.tgl { background: #e0e7ff; color: #3730a3; }
   tbody tr.lembur td { background: #fecaca !important; color: #7f1d1d; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   tbody tr.lembur td.tgl { background: #fca5a5 !important; color: #7f1d1d; }
+  tfoot td { background: #000; color: #fff; font-weight: 700; border: 1px solid #fff;
+             -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  tfoot td.total-label { text-align: right; padding-right: 14px; letter-spacing: .02em; }
   .chip { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 11px; font-weight: 600;
           -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .chip-kerja { background: #dbeafe; color: #1d4ed8; }
@@ -248,6 +251,7 @@
         </tr>
       </thead>
       <tbody id="tbody"></tbody>
+      <tfoot id="tfoot"></tfoot>
     </table>
   </div>
 
@@ -594,9 +598,11 @@
     return '<span class="chip chip-' + String(st).toLowerCase().replace(/[^a-z]/g, '') + '">' + esc(st) + '</span>';
   }
   function render() {
-    var html = '';
+    var html = '', totMenit = 0, totOT = 0;
     for (var d = 1; d <= 31; d++) {
       var r = data[d] || {}, t = tanpaJam(r.Status);
+      totMenit += Math.round((parseFloat(String(hitungOT(r)).replace(',', '.')) || 0) * 60);
+      totOT += angkaRp(totalOvertime(r));
       html += '<tr data-tgl="' + d + '"' + (data[d] ? ' class="terisi' + (r.Status === 'Lembur' ? ' lembur' : '') + (d === barisBaru ? ' baru' : '') + '"' : '') + '>' +
         '<td class="tgl">' + d + '</td>' +
         '<td>' + esc(t ? '' : r.Polisi) + '</td>' +
@@ -612,6 +618,11 @@
         '<td>' + esc(t ? '' : r.PemakaiBaru) + '</td></tr>';
     }
     $('tbody').innerHTML = html;
+    // Baris total (paling bawah): Total Jam OT dan Total Overtime
+    $('tfoot').innerHTML = '<tr><td class="total-label" colspan="7">Total</td>' +
+      '<td>' + esc(fmtJam(totMenit)) + '</td>' +
+      '<td>' + esc(rpFmt(Math.round(totOT))) + '</td>' +
+      '<td colspan="3"></td></tr>';
     if (barisBaru) {
       var trBaru = $('tbody').querySelector('tr.baru');
       if (trBaru && trBaru.scrollIntoView) trBaru.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
