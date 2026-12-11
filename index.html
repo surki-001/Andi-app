@@ -118,7 +118,45 @@
   .rrow.rtotal .rl { color: var(--ink); font-weight: 700; }
   .rrow.rtotal .rv { color: var(--brand); font-size: 17px; }
 
+  /* Animasi buka aplikasi */
+  .splash { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            gap: 14px; color: #fff; background: linear-gradient(135deg, var(--brand), var(--brand2));
+            transition: opacity .45s ease, visibility .45s ease; }
+  .splash.hilang { opacity: 0; visibility: hidden; }
+  .splash-logo { width: 84px; height: 84px; border-radius: 26px; background: rgba(255,255,255,.18); display: grid; place-items: center;
+                 position: relative; animation: denyut 1.6s ease-in-out infinite; }
+  .splash-logo svg { width: 42px; height: 42px; }
+  .splash-logo::after { content: ""; position: absolute; inset: -9px; border-radius: 32px; border: 3px solid rgba(255,255,255,.28);
+                        border-top-color: #fff; animation: putar .9s linear infinite; }
+  .splash h1 { margin: 6px 0 0; font-size: 22px; font-weight: 700; letter-spacing: -.01em; }
+  .splash p { margin: 0; font-size: 13px; opacity: .85; }
+  .titik::after { content: ""; animation: titik 1.2s steps(4, end) infinite; }
+  @keyframes putar { to { transform: rotate(360deg); } }
+  @keyframes denyut { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+  @keyframes titik { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75%, 100% { content: "..."; } }
+  .scroll.memuat tbody { animation: kedip 1s ease-in-out infinite; }
+  @keyframes kedip { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+
+  /* Animasi setelah menyimpan */
+  .berhasil { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; pointer-events: none; }
+  .berhasil.show { display: flex; animation: lenyap 1.5s ease forwards; }
+  .berhasil .kotak { background: #fff; border-radius: 26px; padding: 26px 38px 22px; text-align: center;
+                     box-shadow: 0 24px 60px rgba(15,23,42,.35); animation: muncul .4s cubic-bezier(.34,1.56,.64,1); }
+  .berhasil svg { width: 76px; height: 76px; display: block; margin: 0 auto 8px; }
+  .berhasil svg circle { fill: #dcfce7; stroke: #16a34a; stroke-width: 3; stroke-dasharray: 166; stroke-dashoffset: 166; }
+  .berhasil svg path { fill: none; stroke: #16a34a; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round;
+                       stroke-dasharray: 48; stroke-dashoffset: 48; }
+  .berhasil.show svg circle { animation: gambar .5s .1s ease forwards; }
+  .berhasil.show svg path { animation: gambar .35s .5s ease forwards; }
+  .berhasil strong { font-size: 15px; color: #14532d; }
+  @keyframes gambar { to { stroke-dashoffset: 0; } }
+  @keyframes muncul { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: scale(1); } }
+  @keyframes lenyap { 0% { opacity: 0; } 12% { opacity: 1; } 78% { opacity: 1; } 100% { opacity: 0; } }
+  tbody tr.baru td { animation: kilat 1.6s ease-out; }
+  @keyframes kilat { 0% { box-shadow: inset 0 0 0 999px rgba(34,197,94,.55); } 100% { box-shadow: inset 0 0 0 999px rgba(34,197,94,0); } }
+
   @media print {
+    .splash, .berhasil { display: none !important; }
     body { background: #fff; padding: 0; }
     .toolbar, .overlay, .appbar { display: none !important; }
     .panel, .scroll { box-shadow: none; }
@@ -128,6 +166,23 @@
 </style>
 </head>
 <body>
+
+  <div class="splash" id="splash" role="status" aria-live="polite">
+    <div class="splash-logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="17" rx="3"></rect><path d="M8 2v4M16 2v4M3 10h18M8 15l2.5 2.5L16 13"></path>
+      </svg>
+    </div>
+    <h1>Absensi Harian</h1>
+    <p>Memuat data<span class="titik"></span></p>
+  </div>
+
+  <div class="berhasil" id="berhasil" role="status" aria-live="polite">
+    <div class="kotak">
+      <svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="25"></circle><path d="M14 27l8 8 16-17"></path></svg>
+      <strong id="berhasilTeks">Tersimpan</strong>
+    </div>
+  </div>
 
   <header class="appbar">
     <h1>Absensi Harian</h1>
@@ -290,6 +345,19 @@
     </div>
   </div>
 
+<!-- Card keluar aplikasi -->
+  <div class="overlay" id="keluarOverlay">
+    <div class="card">
+      <h2>Keluar Aplikasi</h2>
+      <p class="lead">Apakah Anda ingin keluar dari aplikasi?</p>
+      <p id="keluarPesan" class="muted" style="display:none;color:#b91c1c">Aplikasi tidak dapat ditutup otomatis oleh browser. Silakan tutup tab atau aplikasi secara manual.</p>
+      <div class="aksi">
+        <button class="btn btn-light" id="btnKeluarTidak">Tidak</button>
+        <button class="btn btn-primary" id="btnKeluarYa">Iya</button>
+      </div>
+    </div>
+  </div>
+
 <!-- Card Total Salary -->
   <div class="overlay" id="totalOverlay">
     <div class="card">
@@ -317,6 +385,8 @@
   var now = new Date();
   var selectedMonth = now.getMonth() + 1;
   var selectedYear = now.getFullYear();
+  var barisBaru = null; // tanggal yang baru disimpan (untuk animasi sorot)
+  var splashMulai = Date.now();
   var fields = ['Polisi','KmMulai','KmSelesai','JamMulai','JamSelesai','Status','LuarKota','PemakaiBaru'];
   var fieldsTersembunyi = ['JamOT','Pemakai','Ket']; // tidak ada di card, nilai lama tetap dipertahankan
 
@@ -439,6 +509,7 @@
     renderProfil();
     render();
     setEditProfil(false);
+    tampilBerhasil('Profil tersimpan');
     var b = $('btnSimpanProfil'), t = b.textContent;
     b.textContent = 'Tersimpan \u2713';
     setTimeout(function () { b.textContent = t; }, 1500);
@@ -526,7 +597,7 @@
     var html = '';
     for (var d = 1; d <= 31; d++) {
       var r = data[d] || {}, t = tanpaJam(r.Status);
-      html += '<tr data-tgl="' + d + '"' + (data[d] ? ' class="terisi' + (r.Status === 'Lembur' ? ' lembur' : '') + '"' : '') + '>' +
+      html += '<tr data-tgl="' + d + '"' + (data[d] ? ' class="terisi' + (r.Status === 'Lembur' ? ' lembur' : '') + (d === barisBaru ? ' baru' : '') + '"' : '') + '>' +
         '<td class="tgl">' + d + '</td>' +
         '<td>' + esc(t ? '' : r.Polisi) + '</td>' +
         '<td>' + esc(t ? '' : r.KmMulai) + '</td>' +
@@ -541,6 +612,11 @@
         '<td>' + esc(t ? '' : r.PemakaiBaru) + '</td></tr>';
     }
     $('tbody').innerHTML = html;
+    if (barisBaru) {
+      var trBaru = $('tbody').querySelector('tr.baru');
+      if (trBaru && trBaru.scrollIntoView) trBaru.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      barisBaru = null;
+    }
     $('pBulanInline').value = selectedMonth;
     $('pTahunInline').value = selectedYear;
   }
@@ -606,6 +682,24 @@
     Array.prototype.forEach.call(document.querySelectorAll('#overlay .khusus-kerja'), function (el) {
       el.style.display = tanpa ? 'none' : '';
     });
+  }
+  // Animasi centang setelah simpan / hapus
+  function tampilBerhasil(teks) {
+    var el = $('berhasil');
+    $('berhasilTeks').textContent = teks;
+    el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+    clearTimeout(tampilBerhasil.t);
+    tampilBerhasil.t = setTimeout(function () { el.classList.remove('show'); }, 1600);
+  }
+  // Animasi buka aplikasi: tampil minimal 0,7 dtk, hilang setelah data selesai dimuat
+  function sembunyikanSplash() {
+    var el = $('splash');
+    if (!el || el.classList.contains('hilang')) return;
+    var sisa = Math.max(0, 700 - (Date.now() - splashMulai));
+    setTimeout(function () {
+      el.classList.add('hilang');
+      setTimeout(function () { el.style.display = 'none'; }, 500);
+    }, sisa);
   }
   function tampilPesan(teks) {
     var el = $('pesanError');
@@ -711,9 +805,11 @@
     menunggu = null;
     simpanStorage();
     kirimPerubahan('simpanHari', tglSimpan, recSimpan);
+    barisBaru = tglSimpan;
     render();
     tutupKonfirmasi();
     tutup();
+    tampilBerhasil('Data tersimpan');
   };
   $('btnHapus').onclick = function () {
     var tglHapus = parseInt(sel.value, 10);
@@ -722,6 +818,7 @@
     kirimPerubahan('hapusHari', tglHapus);
     render();
     tutup();
+    tampilBerhasil('Data dihapus');
   };
 
   $('overlay').onclick = function (e) { if (e.target === this) tutup(); };
@@ -802,7 +899,9 @@
     setStatus('Belum tersinkron', 'err');
   }
   function sinkronPeriode() {
-    if (!APPS_SCRIPT_URL) return;
+    if (!APPS_SCRIPT_URL) return Promise.resolve();
+    var wrap = document.querySelector('.scroll');
+    wrap.classList.add('memuat');
     var th = selectedYear, bl = selectedMonth, pk = th + '-' + bl;
     setStatus('Menyinkronkan…');
     var ada = Object.keys(data).length > 0;
@@ -810,7 +909,7 @@
     var req = tekan
       ? kirim({ action: 'simpanBulan', tahun: th, bulan: bl, data: data }).then(function () { setPending(pk, false); return null; })
       : kirim({ action: 'getBulan', tahun: th, bulan: bl });
-    req.then(function (j) {
+    return req.then(function (j) {
       if (th !== selectedYear || bl !== selectedMonth) return;          // periode sudah berganti
       if (j) {
         var server = j.data || {};
@@ -820,16 +919,17 @@
         data = server; simpanStorage(); render();
       }
     }).then(function () { setStatus('Tersinkron', 'ok'); })
-      .catch(function () { gagalSinkron(null); });
+      .catch(function () { gagalSinkron(null); })
+      .then(function () { wrap.classList.remove('memuat'); });
   }
   function sinkronProfil() {
-    if (!APPS_SCRIPT_URL) return;
+    if (!APPS_SCRIPT_URL) return Promise.resolve();
     var adaLokal = Object.keys(profil).some(function (k) { return profil[k]; });
     var tekan = ambilPending().profil;
     var req = tekan
       ? kirim({ action: 'simpanProfil', data: profil }).then(function () { setPending('profil', false); return null; })
       : kirim({ action: 'getProfil' });
-    req.then(function (j) {
+    return req.then(function (j) {
       if (!j) return;
       var server = j.data || {};
       if (Object.keys(server).length === 0) {
@@ -860,14 +960,51 @@
                                                     .catch(function () { gagalSinkron('profil'); });
   }
 
+  // ---- Tombol kembali (HP): tanya dulu sebelum keluar aplikasi ----
+  // Sebuah "penjaga" ditaruh di riwayat browser. Saat tombol kembali ditekan, penjaga terpakai,
+  // lalu dipasang lagi dan kartu pertanyaan ditampilkan. Bila ada kartu lain terbuka, kartu itu ditutup lebih dulu.
+  var keluarSah = false, perluGestur = false;
+  function idxSaatIni() { return (history.state && history.state.idx) || 0; }
+  function pasangPenjaga() {
+    try { history.pushState({ penjaga: true, idx: idxSaatIni() + 1 }, '', location.href); perluGestur = true; } catch (e) {}
+  }
+  function tutupKeluar() { $('keluarOverlay').classList.remove('show'); $('keluarPesan').style.display = 'none'; }
+  try { history.replaceState({ idx: 0 }, '', location.href); pasangPenjaga(); } catch (e) {}
+  // Chrome HP mengabaikan riwayat yang dibuat tanpa sentuhan pengguna, jadi pasang ulang pada sentuhan pertama.
+  document.addEventListener('pointerdown', function () {
+    if (perluGestur && !keluarSah) { pasangPenjaga(); perluGestur = false; }
+  }, true);
+  window.addEventListener('popstate', function () {
+    if (keluarSah) return;
+    pasangPenjaga();
+    if ($('keluarOverlay').classList.contains('show')) { tutupKeluar(); return; }
+    if ($('konfirmasiOverlay').classList.contains('show')) { menunggu = null; tutupKonfirmasi(); return; }
+    if ($('overlay').classList.contains('show')) { tutup(); return; }
+    if ($('totalOverlay').classList.contains('show')) { $('totalOverlay').classList.remove('show'); return; }
+    $('keluarOverlay').classList.add('show');
+  });
+  $('btnKeluarTidak').onclick = tutupKeluar;
+  $('keluarOverlay').onclick = function (e) { if (e.target === this) tutupKeluar(); };
+  $('btnKeluarYa').onclick = function () {
+    keluarSah = true;
+    var langkah = idxSaatIni() + 1;          // kembali melewati semua penjaga, lalu satu halaman sebelum aplikasi
+    try { window.close(); } catch (e) {}
+    history.go(-langkah);
+    setTimeout(function () {                 // masih di sini: tidak ada halaman sebelumnya / tidak boleh ditutup
+      keluarSah = false;
+      pasangPenjaga();
+      $('keluarPesan').style.display = 'block';
+    }, 700);
+  };
+
   // ---- Penyimpanan permanen ----
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
   loadPeriod();
   renderProfil();
   setEditProfil(false);
   render();
-  sinkronProfil();
-  sinkronPeriode();
+  Promise.all([sinkronProfil(), sinkronPeriode()]).then(sembunyikanSplash, sembunyikanSplash);
+  setTimeout(sembunyikanSplash, 8000); // pengaman bila server lambat
 })();
 </script>
 </body>
