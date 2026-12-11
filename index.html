@@ -598,11 +598,12 @@
     return '<span class="chip chip-' + String(st).toLowerCase().replace(/[^a-z]/g, '') + '">' + esc(st) + '</span>';
   }
   function render() {
-    var html = '', totMenit = 0, totOT = 0;
+    var html = '', totMenit = 0, totOT = 0, totMeal = 0;
     for (var d = 1; d <= 31; d++) {
       var r = data[d] || {}, t = tanpaJam(r.Status);
       totMenit += Math.round((parseFloat(String(hitungOT(r)).replace(',', '.')) || 0) * 60);
       totOT += angkaRp(totalOvertime(r));
+      totMeal += angkaRp(mealHarian(r) || rp(r.Ket));
       html += '<tr data-tgl="' + d + '"' + (data[d] ? ' class="terisi' + (r.Status === 'Lembur' ? ' lembur' : '') + (d === barisBaru ? ' baru' : '') + '"' : '') + '>' +
         '<td class="tgl">' + d + '</td>' +
         '<td>' + esc(t ? '' : r.Polisi) + '</td>' +
@@ -618,11 +619,12 @@
         '<td>' + esc(t ? '' : r.PemakaiBaru) + '</td></tr>';
     }
     $('tbody').innerHTML = html;
-    // Baris total (paling bawah): Total Jam OT dan Total Overtime
+    // Baris total (paling bawah): Total Jam OT, Total Overtime, dan Total Meal
     $('tfoot').innerHTML = '<tr><td class="total-label" colspan="7">Total</td>' +
       '<td>' + esc(fmtJam(totMenit)) + '</td>' +
       '<td>' + esc(rpFmt(Math.round(totOT))) + '</td>' +
-      '<td colspan="3"></td></tr>';
+      '<td>' + esc(rpFmt(Math.round(totMeal))) + '</td>' +
+      '<td colspan="2"></td></tr>';
     if (barisBaru) {
       var trBaru = $('tbody').querySelector('tr.baru');
       if (trBaru && trBaru.scrollIntoView) trBaru.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
